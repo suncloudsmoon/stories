@@ -1,6 +1,6 @@
 ---
 covers: ["ARCHITECTURE.md"]
-refreshed: 2026-10-29
+refreshed: 2026-12-19
 ---
 
 # The Map — The Shape in One File
@@ -13,4 +13,4 @@ refreshed: 2026-10-29
 
 **What it means.** The map stays coarse on purpose. Stories are curated and carry soul; the map is complete and carries shape, and neither does the other's job. When a block appears, vanishes, or rewires, update the map in the same session. If it ever sprawls into a per-file inventory, cut it back — the table, not the diagram, carries a reader to depth.
 
-See [[one-graph]] for the seam between shape and soul, [[origin]] for the auto-doc it must never become.
+See [[one-job]] for the seam between shape and soul, [[origin]] for the auto-doc it must never become.

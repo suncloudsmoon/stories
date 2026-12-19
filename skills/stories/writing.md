@@ -29,8 +29,6 @@ A short story folds 1, 2, and 4 into a few sentences; the origin may dwell. Bend
 - **Cause → effect prose**, not bullet soup.
 - **Myth, sparingly** — only when a metaphor makes a hard idea land.
 
-By folder: `origin.md` and `sagas/` carry full soul. In `library/`, a synthesis carries full soul with citations to its `sources:`; a raw source stays faithful and tight — don't dress it up; a pointer is a title, a link, and one line.
-
 ## ARCHITECTURE.md
 
 The shape of the program, at the repo root, in this order:

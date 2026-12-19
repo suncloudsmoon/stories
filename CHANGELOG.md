@@ -4,6 +4,40 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] — 2026-12-19
+
+One job, one plugin root: the why of the code, from the same files in
+both hosts.
+
+### Changed
+- A story may carry `sources:` — the research behind its decision.
+- **Breaking (Codex):** the Codex manifest moved to
+  `.codex-plugin/plugin.json` at the repo root, and `codex/` is gone. A
+  marketplace entry that used `git-subdir` with path `./codex` must
+  become `"source": { "source": "url", "url":
+  "https://github.com/suncloudsmoon/stories.git", "ref": "main" }`.
+  Claude Code installs are unaffected.
+- The skills no longer mention `scripts/lint-canon.py`. It exists only
+  in this repo, whose `AGENTS.md` says when to run it.
+- The hook takes its list of edit tools from `hooks/hooks.json` alone.
+- The hook's messages are about a third shorter. A pointer is the
+  story's path without its title, and the end-of-turn reminder names
+  the stories, not each changed file.
+
+### Removed
+- **The library and the Atlas.** The plugin no longer files research
+  into `docs/stories/library/` or keeps `docs/stories/index.md`. Nothing
+  prompted a recheck of either, so they went stale. In an existing
+  canon, move the research that shaped a decision into that story's
+  `sources:` and delete `index.md`. Any other page is yours to keep or
+  delete; the hook ignores a page without `covers:`.
+- `codex/README.md` and the Codex symlinks, with the lint checks that
+  policed them. The install steps are in `README.md`.
+- The "Upkeep" section of the `stories` skill, which repeated the
+  `stories-refresh` description.
+- `docs/plans/` and the two specs that 2.0 superseded. They remain in
+  git history: `git show 97ce13f:docs/plans/2026-10-29-stories-2.md`.
+
 ## [2.0.0] — 2026-10-29
 
 Simpler, so models find it easier to use: every fact lives in one place.

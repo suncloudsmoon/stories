@@ -1,6 +1,6 @@
 ---
 covers: ["skills/stories/writing.md", "skills/stories-init/SKILL.md"]
-refreshed: 2026-10-29
+refreshed: 2026-12-19
 ---
 
 # The Craft — A Spine, Not a Template
@@ -13,4 +13,4 @@ refreshed: 2026-10-29
 
 **What it means.** Consistency comes from the spine and the bar, not from a fill-in-the-blanks shape, so the art survives. The load-bearing section is always *the decision & why*, and its anchors are promises the linter keeps. If a story drifts into restating what the code obviously does, cut it rather than pad it. Tight beats long; grounded beats clever.
 
-See [[origin]] for the values, [[the-gate]] for when stories get read, [[one-graph]] for what makes a page a story.
+See [[origin]] for the values, [[the-gate]] for when stories get read, [[one-job]] for what makes a page a story.

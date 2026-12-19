@@ -8,12 +8,12 @@
 
 **The maker's decrees** — the preferences this project is built to honor, kept here as lore:
 - *Low friction over ceremony.* Reading is silent; the model asks only on a real conflict, or when something genuinely deserves your attention. Doubt does not stop the work.
-- *Auto over manual.* Keeping the canon true is part of doing the work, not a chore you trigger. Deep research files itself into the library.
+- *Auto over manual.* Keeping the canon true is part of doing the work, not a chore you trigger.
 - *Delete without fear.* Stale canon is worse than none. `stories-refresh` prunes hard.
-- *One graph.* Code-soul and knowledge live in the same interlinked web, so a finding can point at the code it shaped ([[one-graph]]).
+- *One job.* The why of the code, and nothing else. Research that shaped a decision rides in that story's `sources:`; a page nothing prompts anyone to recheck does not belong here ([[one-job]]).
 - *Grounded, with room for myth.* Rooted in real code and cited; a mythic frame is allowed only when it makes a hard idea land ([[the-craft]]).
 - *Simple enough for any model.* Every fact lives in exactly one place, and the procedure fits on one screen. A rule a model cannot follow on first read is a rule it will break — and a fact kept in two places is a fact that will disagree with itself.
 
-**What it must never become.** A changelog. A verbose auto-doc that restates the code — the map ([[the-map]]) restates *shape* at block granularity, and the moment it reads like a directory listing it has failed. A nagging gate that interrupts. A place where the model invents soul it was never told.
+**What it must never become.** A changelog. A verbose auto-doc that restates the code — the map ([[the-map]]) restates *shape* at block granularity, and the moment it reads like a directory listing it has failed. A nagging gate that interrupts. A second wiki for everything worth remembering. A place where the model invents soul it was never told.
 
 **What success looks like.** Someone — a teammate, or a future model with no memory of today — opens `docs/stories/`, reads for five minutes, and *understands* this project: not just how it's wired, but what it values and what would break its heart. And the canon is still true, because keeping it true cost almost nothing.

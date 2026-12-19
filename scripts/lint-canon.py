@@ -2,8 +2,8 @@
 """Canon health-check for the stories plugin. Read-only. Exit 1 on errors.
 
 A dev/CI tool, not plugin runtime: the plugin ships skills and one hook; this
-script keeps a docs/stories/ canon honest — links, covers, anchors, the Atlas,
-ARCHITECTURE.md, and (in this repo) the two homes.
+script keeps a docs/stories/ canon honest — links, covers, anchors,
+ARCHITECTURE.md, and (in this repo) the two manifests and the hook wiring.
 
     python3 scripts/lint-canon.py [repo-path]     lint a canon (default: this repo)
     python3 scripts/lint-canon.py --self-test     prove each verdict on a temporary canon
@@ -22,7 +22,7 @@ _spec = importlib.util.spec_from_file_location("stories_hook", Path(__file__).re
 hook = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hook)
 
-MANIFESTS = (".claude-plugin/plugin.json", "codex/.codex-plugin/plugin.json")
+MANIFESTS = (".claude-plugin/plugin.json", ".codex-plugin/plugin.json")
 MANIFEST_FIELDS = ["name", "version", "description", "keywords", "author", "homepage", "repository", "license"]
 MARKER = "derived by the stories plugin"
 LINK = re.compile(r"\[\[([^\]|#]+)\]\]")
@@ -83,10 +83,6 @@ def lint(root):
     files = repo_files(root)
     canon = root / "docs" / "stories"
     pages = {p.stem: p for p in canon.rglob("*.md")} if canon.is_dir() else {}
-    index = pages.pop("index", None)
-    atlas = set(LINK.findall(index.read_text(encoding="utf-8"))) if index else set()
-    if canon.is_dir() and not index:
-        errors.append("index.md (the Atlas) is missing")
     inbound = {name: 0 for name in pages}
 
     for name, page in sorted(pages.items()):
@@ -114,14 +110,10 @@ def lint(root):
         for target in LINK.findall(CODE_SPAN.sub("", text)):
             if target in pages:
                 inbound[target] += 1
-            elif target != "index":
+            else:
                 errors.append(f"{name}: link [[{target}]] -> no page")
         check_citations(root, name, text, errors, warns)
-        if index and name not in atlas:
-            errors.append(f"{name}: missing from the Atlas (index.md)")
 
-    for name in sorted(atlas - set(pages)):
-        errors.append(f"index: Atlas lists [[{name}]] but no page exists")
     for name, count in sorted(inbound.items()):
         if count == 0 and name != "origin":
             warns.append(f"{name}: orphan (no inbound [[links]])")
@@ -150,12 +142,6 @@ def check_plugin(root, errors):
                 errors.append(f"manifest drift on '{field}': {claude.get(field)!r} != {codex.get(field)!r}")
     except ValueError as e:
         errors.append(f"manifest does not parse: {e}")
-    homes = [root / "codex" / "skills" / s.name for s in sorted((root / "skills").iterdir()) if s.is_dir()]
-    for link in homes + [root / "codex" / "hooks"]:
-        if not link.is_symlink():
-            errors.append(f"{link.relative_to(root)}: must be a symlink into the root plugin (one copy, both homes)")
-        elif not link.exists():
-            errors.append(f"{link.relative_to(root)}: broken symlink")
     try:
         events = json.loads((root / "hooks" / "hooks.json").read_text()).get("hooks", {})
     except (OSError, ValueError) as e:
@@ -182,8 +168,7 @@ def main(root):
 # ---------------------------------------------------------------- self-test
 
 def self_test():
-    atlas = "# Atlas\n- [[origin]] — why\n- [[auth]] — tokens\n"
-    origin = "# Origin\nSee [[auth]].\n"
+    origin ="# Origin\nSee [[auth]].\n"
     story = ('---\ncovers: ["src/auth.py"]\nrefreshed: 2026-10-29\n---\n# Why tokens rotate\n'
              "The check lives in `src/auth.py#verify_token`. See [[origin]].\n")
     code = "def verify_token():\n    pass\n"
@@ -195,7 +180,6 @@ def self_test():
         try:
             (tmp / "docs/stories/sagas").mkdir(parents=True)
             (tmp / "src").mkdir()
-            (tmp / "docs/stories/index.md").write_text(atlas)
             (tmp / "docs/stories/origin.md").write_text(origin)
             (tmp / "docs/stories/sagas/auth.md").write_text(story)
             (tmp / "src/auth.py").write_text(code)
@@ -227,8 +211,6 @@ def self_test():
          lambda e, w: has(e, "matches no file"))
     case("story without refreshed", edit("docs/stories/sagas/auth.md", "refreshed: 2026-10-29\n", ""),
          lambda e, w: has(e, "refreshed"))
-    case("page missing from Atlas", edit("docs/stories/index.md", "- [[auth]] — tokens\n", ""),
-         lambda e, w: has(e, "Atlas"))
     case("covers with nothing usable", edit("docs/stories/sagas/auth.md", 'covers: ["src/auth.py"]', "covers: []"),
          lambda e, w: has(e, "no globs"))
     case("covers with a comment and single quotes", edit("docs/stories/sagas/auth.md", 'covers: ["src/auth.py"]',
@@ -243,12 +225,10 @@ def self_test():
     case("glob matches a hidden file, like the hook", hidden_only, lambda e, w: e == [])
 
     def plugin_with_dead_hook(root):
-        for m in (".claude-plugin", "codex/.codex-plugin"):
-            (root / m).mkdir(parents=True)
+        for m in (".claude-plugin", ".codex-plugin"):
+            (root / m).mkdir()
             (root / m / "plugin.json").write_text('{"name": "x"}')
-        (root / "skills").mkdir()
         (root / "hooks").mkdir()
-        (root / "codex/hooks").symlink_to("../hooks")
         (root / "hooks/hooks.json").write_text(json.dumps({"hooks": {e: [{"hooks": [
             {"type": "command", "command": 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/missing.py"'}]}]
             for e in ("PostToolUse", "PreToolUse", "Stop")}}))

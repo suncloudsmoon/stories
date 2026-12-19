@@ -1,8 +1,10 @@
+> **Amended by 3.0.0, 2026-12-19.** `codex/`, the library, and the Atlas were cut, and the skills no longer mention the linter. See `CHANGELOG.md` and the stories `codex-port`, `one-job`, and `the-lint`.
+
 # Design Spec — stories 2.0: one fact, one place
 
 **Date:** 2026-10-29
 **Status:** Approved by the maker (hooks: both; backwards compatibility: none)
-**Supersedes:** `2026-06-14-stories-plugin-design.md` and `2026-07-01-systems-layer-design.md` (kept as history). Still binding from them: conflict-only asking (#4), auto-authoring in the same session (#5), light spine (#6), read-before-write (#11), dormant by default (#14). **Reversed:** skill-only (#2) — see §4.3.
+**Supersedes:** `2026-06-14-stories-plugin-design.md` and `2026-07-01-systems-layer-design.md` (deleted in 3.0.0 with the executed plans in `docs/plans/`; all remain in git history — `git show 97ce13f:docs/specs/<name>`). Still binding from them: conflict-only asking (#4), auto-authoring in the same session (#5), light spine (#6), read-before-write (#11), dormant by default (#14). **Reversed:** skill-only (#2) — see §4.3.
 
 ---
 

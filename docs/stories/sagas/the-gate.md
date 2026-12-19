@@ -1,6 +1,6 @@
 ---
 covers: ["skills/stories/SKILL.md", "hooks/**"]
-refreshed: 2026-10-29
+refreshed: 2026-12-19
 ---
 
 # The Gate — From the Model's Judgment to a Hook
@@ -15,8 +15,8 @@ refreshed: 2026-10-29
 - An **edit** that arrives before its story was named is held back once (exit 2). Blocking is the only way to get ahead of the edit: context a hook adds there lands after the tool has already run.
 - At the **end of a turn**, if covered code changed and its story didn't, the hook asks once whether the why changed.
 
-Each message is one line that names the page, never its body, and each fires at most once per story per session. That restraint is deliberate: Graphify's hooks, which fire on every search, are what users call spammy and models learn to ignore. And the hook fails open (`hooks/stories.py#fail open`) — a bug in the gate must never block the work it guards.
+Each message is one line that names the page, never its body, and each fires at most once per story per session. 3.0 cut the line to the story's path alone: the title is one read away, and the end-of-turn reminder names stories rather than files, because the model made those edits in the same turn and a file list grows without bound. That restraint is deliberate: Graphify's hooks, which fire on every search, are what users call spammy and models learn to ignore. And the hook fails open (`hooks/stories.py#fail open`) — a bug in the gate must never block the work it guards.
 
 **What it means.** The skill still says *what* to do (`skills/stories/SKILL.md#Before you change code`); the hook only says *when*. The exempt list is gone because nothing needs classifying — reading a story costs a few hundred tokens, skipping the one that mattered costs the soul. The hook sees only what `covers:` tells it, so a dead or missing `covers:` blinds the gate. And if the hook ever starts talking on every read, or blocking twice, it has become the nag [[origin]] forbids — cut it back.
 
-See [[the-lint]] for how drift surfaces, [[codex-port]] for the shared hooks, [[one-graph]] for what `covers:` means.
+See [[the-lint]] for how drift surfaces, [[codex-port]] for the shared hooks, [[one-job]] for what `covers:` means.

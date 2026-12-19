@@ -23,13 +23,12 @@ try:
 except ImportError:  # shortcut: Windows has no flock; parallel events there may repeat a pointer — use msvcrt.locking if asked.
     fcntl = None
 
-Story = namedtuple("Story", "path title globs")  # path: root-relative posix; globs: compiled patterns
+Story = namedtuple("Story", "path globs")  # path: root-relative posix; globs: compiled patterns
 
 CANON = "docs/stories/"
 QUIET = (0, "", "")
 COVERS = re.compile(r"^covers:(.*)$", re.M)
 FRONT = re.compile(r"---\n(.*?)\n---(?:\n|$)", re.S)
-EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch"}
 PATCH_PATH = re.compile(r"^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$", re.M)
 
 
@@ -81,14 +80,10 @@ def load_stories(root):
     # shortcut: re-reads the canon on every event (~30 ms here); cache on docs/stories mtimes if canons reach hundreds of pages.
     stories = []
     for page in sorted((root / "docs" / "stories").rglob("*.md")):
-        front, body = split_page(page.read_text(encoding="utf-8", errors="replace"))
+        front, _ = split_page(page.read_text(encoding="utf-8", errors="replace"))
         globs = parse_covers(front)
-        if not globs:
-            continue
-        heading = re.search(r"^# (.+)$", body, re.M)
-        stories.append(Story(page.relative_to(root).as_posix(),
-                             heading.group(1).strip() if heading else page.stem,
-                             [glob_regex(g) for g in globs]))
+        if globs:
+            stories.append(Story(page.relative_to(root).as_posix(), [glob_regex(g) for g in globs]))
     return stories
 
 
@@ -115,8 +110,7 @@ def covering(stories, rel):
 
 
 def pointers(stories):
-    unique = {s.path: s for s in stories}.values()
-    return "; ".join(f"{s.path} — “{s.title}”" for s in unique)
+    return ", ".join(dict.fromkeys(s.path for s in stories))  # the path alone: every other word costs tokens in each session
 
 
 def handle(event, root, state):
@@ -131,16 +125,15 @@ def handle(event, root, state):
 
     tool = event.get("tool_name", "")
 
-    if name == "PostToolUse" and tool in EDIT_TOOLS:  # the edit landed — only now does it count
+    if name == "PostToolUse" and tool != "Read":  # an edit tool (hooks.json lists them) landed — only now does it count
         for rel in filter(None, map(resolve, edit_targets(tool, tool_input))):
             if rel.startswith(CANON):
                 if rel not in state["touched"]:
                     state["touched"].append(rel)
                 continue
             for s in covering(stories, rel):
-                files = state["edited"].setdefault(s.path, [])
-                if rel not in files:
-                    files.append(rel)
+                if s.path not in state["edited"]:
+                    state["edited"].append(s.path)
                 if s.path in state["touched"]:  # the story predates this change: ask again at Stop
                     state["touched"].remove(s.path)
         return QUIET
@@ -183,16 +176,16 @@ def handle(event, root, state):
         if not due:
             return QUIET
         state["reminded"] += due
-        changes = "; ".join(", ".join(f"`{f}`" for f in state["edited"][p]) + f", covered by {p}" for p in due)
-        reason = (f"You changed {changes}. If the why changed, rewrite it and set refreshed: to today; "
-                  "if not, you're done.")
+        # Stories only, not files: the model made those edits this turn, and a file list grows without bound.
+        reason = (f"You changed code covered by {', '.join(due)}. If the why changed, rewrite it and set "
+                  "refreshed: to today; if not, you're done.")
         return 0, json.dumps({"decision": "block", "reason": reason}), ""
 
     return QUIET
 
 
 def load_state(path):
-    state = {"announced": [], "edited": {}, "touched": [], "reminded": []}
+    state = {"announced": [], "edited": [], "touched": [], "reminded": []}
     try:
         saved = json.loads(Path(path).read_text())
         if isinstance(saved, dict):
@@ -261,7 +254,7 @@ def self_test():
         return e
 
     def fresh():
-        return {"announced": [], "edited": {}, "touched": [], "reminded": []}
+        return {"announced": [], "edited": [], "touched": [], "reminded": []}
 
     check("globs", glob_regex("src/**").fullmatch("src/a/b.py")
           and glob_regex("src/**/x.py").fullmatch("src/x.py")
@@ -271,8 +264,7 @@ def self_test():
     with tempfile.TemporaryDirectory() as tmp:
         root, state = repo(tmp), fresh()
         code, out, _ = handle(event(root, "PostToolUse", "Read", file_path="src/auth/t.py"), root, state)
-        check("read_announces_once", code == 0 and "docs/stories/sagas/auth.md" in out
-              and "Why tokens rotate" in out)
+        check("read_announces_once", code == 0 and "docs/stories/sagas/auth.md" in out)
         check("read_announces_once (repeat)",
               handle(event(root, "PostToolUse", "Read", file_path="src/auth/t.py"), root, state)[1] == "")
 
@@ -299,7 +291,7 @@ def self_test():
         handle(event(root, "PostToolUse", "Edit", file_path="src/session.py"), root, state)  # ...and lands
         _, out, _ = handle(event(root, "Stop"), root, state)
         check("stop_reminds_once", json.loads(out)["decision"] == "block"
-              and "src/session.py" in json.loads(out)["reason"]
+              and "docs/stories/sagas/auth.md" in json.loads(out)["reason"]
               and handle(event(root, "Stop"), root, state)[1] == ""
               and handle(dict(event(root, "Stop"), stop_hook_active=True), root, fresh())[1] == "")
 
@@ -357,10 +349,8 @@ def self_test():
         (Path(tmp) / "stories-t.json").write_text("{broken")
         check("fails_open", run("not json", tmp) == (0, "", "")
               and load_state(Path(tmp) / "stories-t.json") == fresh())
-
-    with tempfile.TemporaryDirectory() as tmp:
-        root = repo(tmp, '---\ncovers: ["src/**"]\nrefreshed: 2026-10-29\n---\nNo heading.\n')
-        check("title_fallback", load_stories(root)[0].title == "auth")
+        (Path(tmp) / "stories-t.json").write_text('{"edited": {"docs/stories/sagas/auth.md": ["src/session.py"]}}')
+        check("old_state_format_starts_fresh", load_state(Path(tmp) / "stories-t.json") == fresh())
 
     with tempfile.TemporaryDirectory() as tmp:
         root = repo(tmp, "---\ncovers: ['src/auth/**', src/session.py]   # a comment\nrefreshed: 2026-10-29\n---\n# T\n")
