@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] — 2026-12-19
+
+### Fixed
+- **A shell read names the story.** Codex has no Read tool and reads
+  files through the shell, so the pointer never fired there and the
+  first edit of every covered file was held back once. A shell command
+  that names a covered file now counts as a read, in both hosts.
+- **The Codex skill names.** They are `$stories:stories-init` and
+  `$stories:stories-refresh`. The README, `AGENTS.md` and both skill
+  descriptions left out the plugin's name.
+
 ## [3.0.0] — 2026-12-19
 
 One job, one plugin root: the why of the code, from the same files in

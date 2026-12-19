@@ -1,6 +1,6 @@
 {
   "name": "stories",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "A wiki of your codebase's why. A hook points the model at the story that covers a file before it changes it; the model rewrites the story after. Keeps a one-file ARCHITECTURE.md of the shape.",
   "author": {
     "name": "suncloudsmoon",

@@ -8,8 +8,8 @@ This repo **is** the `stories` plugin: it keeps a wiki of a codebase's *why* in 
 
 - `skills/stories/SKILL.md` — the discipline: the canon, the before/after procedure, anchors. The rules live here and nowhere else.
 - `skills/stories/writing.md` — the craft, loaded only when a page is written; also the `ARCHITECTURE.md` format.
-- `skills/stories-init/`, `skills/stories-refresh/` — the two procedures (`/stories:stories-init` · `$stories-init`, and so on).
-- `hooks/stories.py` + `hooks/hooks.json` — the gate: names the covering story on Read, holds back an unannounced edit once, reminds once at Stop. Python 3.9+ stdlib; fails open.
+- `skills/stories-init/`, `skills/stories-refresh/` — the two procedures (`/stories:stories-init` · `$stories:stories-init`, and so on).
+- `hooks/stories.py` + `hooks/hooks.json` — the gate: names the covering story when a covered file is read, holds back an unannounced edit once, reminds once at Stop. Python 3.9+ stdlib; fails open.
 - `scripts/lint-canon.py` — dev/CI health-check. Not shipped behavior.
 
 Design and evidence: `docs/specs/2026-10-29-stories-2-simplify-design.md`.

@@ -2,7 +2,7 @@
 """The stories gate — points the model at the story that covers a file.
 
 One script, three hook events (hooks/hooks.json), Claude Code and Codex alike:
-  PostToolUse Read  — a covered file was read: name its story, once per session.
+  PostToolUse reads — a covered file was read, by Read or by a shell command: name its story, once per session.
   PreToolUse edits  — an edit to a covered file arrived unannounced: block it once.
   Stop              — covered files changed but their story wasn't touched: remind once.
 Dormant in a repo without docs/stories/. Fails open: an internal error never blocks work.
@@ -12,6 +12,7 @@ Self-test:  python3 hooks/stories.py --self-test
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -105,6 +106,23 @@ def edit_targets(tool_name, tool_input):
     return [path] if path else []
 
 
+def read_targets(tool_name, tool_input, base):
+    """The files a read names: Read's own path, or each word of a shell command that is a file."""
+    if tool_name != "Bash":
+        return [tool_input["file_path"]] if tool_input.get("file_path") else []
+    command = tool_input.get("command", "")
+    if isinstance(command, list):
+        command = " ".join(command)
+    try:
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        words = list(lexer)
+    except ValueError:  # an open quote, as in a heredoc body: plain words will do
+        words = command.split()
+    # shortcut: a file reached through a directory or a glob (`rg x src`, `cat src/*.py`) is not seen; its first edit is held back instead.
+    return [w for w in dict.fromkeys(words) if os.path.isfile(os.path.join(base, w))]
+
+
 def covering(stories, rel):
     return [s for s in stories if any(g.fullmatch(rel) for g in s.globs)]
 
@@ -125,7 +143,7 @@ def handle(event, root, state):
 
     tool = event.get("tool_name", "")
 
-    if name == "PostToolUse" and tool != "Read":  # an edit tool (hooks.json lists them) landed — only now does it count
+    if name == "PostToolUse" and tool not in ("Read", "Bash"):  # an edit tool (hooks.json lists them) landed — only now does it count
         for rel in filter(None, map(resolve, edit_targets(tool, tool_input))):
             if rel.startswith(CANON):
                 if rel not in state["touched"]:
@@ -138,22 +156,22 @@ def handle(event, root, state):
                     state["touched"].remove(s.path)
         return QUIET
 
-    if name == "PostToolUse":  # a Read
-        rel = resolve(tool_input["file_path"]) if tool_input.get("file_path") else None
-        if rel is None:
+    if name == "PostToolUse":  # a read — Codex has no Read tool and reads through the shell
+        rels = [r for r in dict.fromkeys(map(resolve, read_targets(tool, tool_input, base))) if r]
+        pages = {s.path for s in stories}
+        state["announced"] += [r for r in rels if r in pages and r not in state["announced"]]  # reading the story itself is the point
+        lines = []
+        for rel in rels:
+            new = [s for s in covering(stories, rel) if s.path not in state["announced"]]
+            if not new or rel.startswith(CANON):
+                continue
+            state["announced"] += [s.path for s in new]
+            them = "it" if len(new) == 1 else "them"
+            lines.append(f"`{rel}` is covered by {pointers(new)}. Read {them} before you change this file.")
+        if not lines:
             return QUIET
-        if rel in {s.path for s in stories}:  # reading the story itself is the point
-            if rel not in state["announced"]:
-                state["announced"].append(rel)
-            return QUIET
-        new = [s for s in covering(stories, rel) if s.path not in state["announced"]]
-        if not new or rel.startswith(CANON):
-            return QUIET
-        state["announced"] += [s.path for s in new]
-        them = "it" if len(new) == 1 else "them"
-        message = f"`{rel}` is covered by {pointers(new)}. Read {them} before you change this file."
         return 0, json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse",
-                                                     "additionalContext": message}}), ""
+                                                     "additionalContext": "\n".join(lines)}}), ""
 
     if name == "PreToolUse":  # the gate only; edits are recorded when they land (PostToolUse)
         targets = [r for r in map(resolve, edit_targets(tool, tool_input)) if r]
@@ -282,6 +300,25 @@ def self_test():
 
     check("apply_patch", edit_targets("apply_patch", {
         "command": "*** Begin Patch\n*** Update File: src/auth/t.py\n@@\n*** End Patch"}) == ["src/auth/t.py"])
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root, state = repo(tmp), fresh()
+        (root / "src/session.py").write_text("")
+        quiet = [handle(event(root, "PostToolUse", "Bash", command=c), root, state) for c in (
+            "rg -n token src", "touch src/auth/new.py", "echo 'it's open && cat src/missing.py")]
+        _, out, _ = handle(event(root, "PostToolUse", "Bash", command="git status; sed -n '1,9p' src/session.py|cat"),
+                           root, state)
+        check("shell_read_announces_once", quiet == [QUIET] * 3 and "docs/stories/sagas/auth.md" in out
+              and handle(event(root, "PostToolUse", "Bash", command="cat src/session.py"), root, state) == QUIET
+              and handle(event(root, "PreToolUse", "apply_patch", command="*** Update File: src/session.py"),
+                         root, state)[0] == 0
+              and handle(event(root, "Stop"), root, state) == QUIET)  # a shell command is a read, never an edit
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root, state = repo(tmp), fresh()
+        handle(event(root, "PostToolUse", "Bash", command="cat docs/stories/sagas/auth.md"), root, state)
+        check("shell_read_of_story_counts",
+              handle(event(root, "PreToolUse", "Edit", file_path="src/session.py"), root, state)[0] == 0)
 
     with tempfile.TemporaryDirectory() as tmp:
         root, state = repo(tmp), fresh()

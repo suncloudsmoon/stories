@@ -65,7 +65,7 @@ The same plugin, from the same files: the Codex manifest, `.codex-plugin/plugin.
 }
 ```
 
-Invoke the skills as `$stories-init` and `$stories-refresh`. Codex asks once to trust the plugin's hooks.
+Invoke the skills as `$stories:stories-init` and `$stories:stories-refresh`. Codex asks once to trust the plugin's hooks.
 
 ## Design
 

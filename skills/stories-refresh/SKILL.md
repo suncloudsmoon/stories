@@ -1,6 +1,6 @@
 ---
 name: stories-refresh
-description: Use when the user asks to refresh, clean up, or health-check the stories wiki (Claude Code /stories:stories-refresh, Codex $stories-refresh) — reconciles stale stories with the code, prunes dead pages, and updates ARCHITECTURE.md.
+description: Use when the user asks to refresh, clean up, or health-check the stories wiki (Claude Code /stories:stories-refresh, Codex $stories:stories-refresh) — reconciles stale stories with the code, prunes dead pages, and updates ARCHITECTURE.md.
 ---
 
 # Refresh the stories wiki

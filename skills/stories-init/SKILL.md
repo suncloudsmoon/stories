@@ -1,6 +1,6 @@
 ---
 name: stories-init
-description: Use when the user asks to start a stories wiki for this repo (Claude Code /stories:stories-init, Codex $stories-init) — creates docs/stories/, interviews the maker, and writes the origin story and ARCHITECTURE.md.
+description: Use when the user asks to start a stories wiki for this repo (Claude Code /stories:stories-init, Codex $stories:stories-init) — creates docs/stories/, interviews the maker, and writes the origin story and ARCHITECTURE.md.
 ---
 
 # Start a stories wiki
